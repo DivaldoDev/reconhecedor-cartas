@@ -1,1 +1,1 @@
-# reconhecedor-cartas
+# Reconhecedor de cartas

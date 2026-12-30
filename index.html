@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reconhecedor de cartas de baralho</title>
+<style>
+  :root { --bg:#0f3d2e; --card:#14533f; --txt:#f2f2f2; --acc:#f5c542; --muted:#a9c5b9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--txt);
+         display:flex; flex-direction:column; align-items:center; padding:24px; gap:16px; }
+  h1 { margin:0; font-size:1.6rem; }
+  .painel { background:var(--card); border-radius:14px; padding:16px; width:min(520px, 100%); }
+  .linha { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input[type=text] { flex:1; min-width:200px; padding:8px; border-radius:8px; border:none; }
+  button { background:var(--acc); color:#222; border:none; border-radius:8px; padding:9px 14px;
+           font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  small, label { color:var(--muted); }
+  #camera { position:relative; width:300px; height:300px; margin:0 auto; border-radius:12px;
+            overflow:hidden; background:#000; }
+  #camera canvas { width:100%; height:100%; }
+  #guia { position:absolute; inset:15% 25%; border:2px dashed var(--acc); border-radius:10px;
+          pointer-events:none; }
+  #resultado { font-size:1.8rem; font-weight:700; text-align:center; min-height:2.4rem; color:var(--acc); }
+  .barra { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:.9rem; }
+  .barra span:first-child { width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .barra .fundo { flex:1; height:10px; background:#0b2c21; border-radius:5px; overflow:hidden; }
+  .barra .fill { height:100%; background:var(--acc); }
+  details { margin-top:8px; }
+</style>
+</head>
+<body>
+  <h1>🃏 Reconhecedor de cartas</h1>
+
+  <div class="painel">
+    <strong>1. Carregar o modelo</strong>
+    <p><small>Cole o link do modelo (Teachable Machine → Export Model → Upload my model).</small></p>
+    <div class="linha">
+      <input id="url" type="text" placeholder="https://teachablemachine.withgoogle.com/models/XXXX/">
+      <button id="btnUrl">Carregar</button>
+    </div>
+    <details>
+      <summary><small>Ou carregue os arquivos baixados (model.json, weights.bin e metadata.json)</small></summary>
+      <input id="arquivos" type="file" multiple accept=".json,.bin">
+    </details>
+    <p id="status"><small>Nenhum modelo carregado.</small></p>
+  </div>
+
+  <div class="painel">
+    <strong>2. Câmera</strong>
+    <div class="linha" style="margin:8px 0">
+      <button id="btnCam" disabled>Ligar a webcam</button>
+      <label><input id="espelhar" type="checkbox"> Espelhar</label>
+      <label>Confiança mínima: <span id="limiteTxt">70</span>%</label>
+      <input id="limite" type="range" min="30" max="99" value="70">
+    </div>
+    <div id="camera"><div id="guia"></div></div>
+    <p style="text-align:center"><small>Centralize a carta no retângulo. Use um fundo liso e boa iluminação.</small></p>
+    <div id="resultado"></div>
+    <div id="top"></div>
+  </div>
+
+  <!-- O Teachable Machine usa estas versões no código exportado. -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
+  <script>
+    let model = null, webcam = null, rodando = false;
+    const HISTORICO = 8;          // Número de quadros usados para suavizar a previsão.
+    let historico = [];
+
+    const $ = (id) => document.getElementById(id);
+    const status = (msg) => $("status").innerHTML = `<small>${msg}</small>`;
+
+    // Tradução opcional dos nomes do conjunto de dados do Kaggle (por exemplo, de "ace of spades" para "Ás de Espadas").
+    const VALORES = { ace:"Ás", two:"2", three:"3", four:"4", five:"5", six:"6", seven:"7",
+                      eight:"8", nine:"9", ten:"10", jack:"Valete", queen:"Dama", king:"Rei" };
+    const NAIPES  = { spades:"Espadas", hearts:"Copas", diamonds:"Ouros", clubs:"Paus" };
+    function traduzir(nome) {
+      const n = nome.toLowerCase().trim();
+      if (n === "joker") return "Coringa";
+      const m = n.match(/^(\w+) of (\w+)$/);
+      if (m && VALORES[m[1]] && NAIPES[m[2]]) return `${VALORES[m[1]]} de ${NAIPES[m[2]]}`;
+      if (NAIPES[n]) return NAIPES[n];
+      if (VALORES[n]) return VALORES[n];
+      return nome;
+    }
+
+    function modeloPronto() {
+      status(`✅ Modelo carregado. Total de classes: ${model.getTotalClasses()}.`);
+      $("btnCam").disabled = false;
+    }
+
+    $("btnUrl").onclick = async () => {
+      let url = $("url").value.trim();
+      if (!url) return status("Primeiro, cole o link do modelo.");
+      if (!url.endsWith("/")) url += "/";
+      status("Carregando…");
+      try {
+        model = await tmImage.load(url + "model.json", url + "metadata.json");
+        modeloPronto();
+      } catch (e) { status("❌ Não foi possível carregar o modelo: " + e.message); }
+    };
+
+    $("arquivos").onchange = async (ev) => {
+      const files = [...ev.target.files];
+      const json = files.find(f => f.name === "model.json");
+      const bin  = files.find(f => f.name.endsWith(".bin"));
+      const meta = files.find(f => f.name === "metadata.json");
+      if (!json || !bin || !meta) return status("Selecione os três arquivos: model.json, weights.bin e metadata.json.");
+      status("Carregando…");
+      try {
+        model = await tmImage.loadFromFiles(json, bin, meta);
+        modeloPronto();
+      } catch (e) { status("❌ Não foi possível carregar o modelo: " + e.message); }
+    };
+
+    $("limite").oninput = () => $("limiteTxt").textContent = $("limite").value;
+
+    $("btnCam").onclick = async () => {
+      if (rodando) {                       // Desliga a webcam.
+        rodando = false;
+        webcam.stop(); webcam.canvas.remove(); webcam = null;
+        $("btnCam").textContent = "Ligar a webcam";
+        return;
+      }
+      webcam = new tmImage.Webcam(300, 300, $("espelhar").checked);
+      try {
+        await webcam.setup();
+        await webcam.play();
+      } catch (e) { webcam = null; return status("❌ Sem acesso à webcam: " + (e.message || e)); }
+      modeloPronto();                      // Limpa um eventual aviso de erro anterior.
+      $("camera").prepend(webcam.canvas);
+      rodando = true; historico = [];
+      $("btnCam").textContent = "Desligar a webcam";
+      requestAnimationFrame(loop);
+    };
+
+    async function loop() {
+      if (!rodando) return;
+      webcam.update();
+      await prever();
+      requestAnimationFrame(loop);
+    }
+
+    async function prever() {
+      const pred = await model.predict(webcam.canvas);
+      // A média móvel das probabilidades dos últimos quadros torna o resultado mais estável.
+      historico.push(pred.map(p => p.probability));
+      if (historico.length > HISTORICO) historico.shift();
+      const media = pred.map((p, i) => ({
+        nome: p.className,
+        prob: historico.reduce((s, h) => s + h[i], 0) / historico.length
+      })).sort((a, b) => b.prob - a.prob);
+
+      const melhor = media[0];
+      const limite = $("limite").value / 100;
+      $("resultado").textContent = melhor.prob >= limite
+        ? `${traduzir(melhor.nome)} (${Math.round(melhor.prob * 100)}%)`
+        : "🤔 Não tenho certeza…";
+
+      $("top").innerHTML = media.slice(0, 3).map(p => `
+        <div class="barra">
+          <span>${traduzir(p.nome)}</span>
+          <div class="fundo"><div class="fill" style="width:${(p.prob * 100).toFixed(1)}%"></div></div>
+          <span>${(p.prob * 100).toFixed(0)}%</span>
+        </div>`).join("");
+    }
+  </script>
+</body>
+</html>

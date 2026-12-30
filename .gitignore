@@ -1,0 +1,5 @@
+# Cópias em ZIP das pastas naipe/ e valor/
+cartas_por_*.zip
+# Conjunto de dados original do Kaggle e saída do script preparar_dataset.py
+cards/
+dataset_tm/
