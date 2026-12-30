@@ -1,89 +1,96 @@
-# Ensinei um computador a reconhecer naipes de baralho e aprendi mais sobre dados do que sobre código
+<h1 align="center">Reconhecedor de cartas</h1>
+
+<p align="center"><strong>O que uma carta de baralho me ensinou sobre dados de treino.</strong></p>
+
+<p align="center">
+  <img src="naipe/Copas/ace_of_hearts_0038.jpg" width="20%" alt="Ás de copas">
+  &nbsp;
+  <img src="naipe/Espadas/ace_of_spades_0103.jpg" width="20%" alt="Ás de espadas">
+  &nbsp;
+  <img src="naipe/Ouros/ace_of_diamonds_0086.jpg" width="20%" alt="Ás de ouros">
+  &nbsp;
+  <img src="naipe/Paus/ace_of_clubs_0009.jpg" width="20%" alt="Ás de paus">
+</p>
+
+<p align="center"><em>Quatro amostras das imagens de treino.</em></p>
+
+<p align="center">
+  <a href="#como-testar">Como testar</a> &nbsp;·&nbsp;
+  <a href="#como-funciona">Como funciona</a> &nbsp;·&nbsp;
+  <a href="#o-que-a-webcam-me-ensinou">O que a webcam me ensinou</a>
+</p>
+
+## Uma carta na frente da câmera
 
 Quem já jogou baralho reconhece uma carta de copas sem pensar. Mas como você explicaria isso a um computador?
 
-Dá para tentar com regras: "se for vermelho e tiver duas curvas em cima, é copas". Funciona até a carta aparecer inclinada, a luz mudar ou surgir um rei cheio de detalhes vermelhos que não têm nada a ver com o naipe. Cada exceção pede outra regra.
+Dá para começar com uma regra. Se for vermelho e tiver duas curvas em cima, é copas. Aí a carta aparece inclinada, a luz muda ou surge um rei cheio de detalhes vermelhos. Cada exceção pede outra regra.
 
-Eu estou cursando uma pós em Engenharia de IA Aplicada e queria praticar com um problema pequeno, que desse para levar do começo ao fim. Escolhi este: **mostrar uma carta para a webcam e descobrir o naipe.**
+Eu queria praticar o que estava aprendendo na pós em Engenharia de IA Aplicada com um problema que desse para levar do começo ao fim. Escolhi **mostrar uma carta para a webcam e descobrir o naipe**. A página exibe a previsão e a confiança do modelo em tempo real.
 
-## Regras ou exemplos?
+## Como funciona
 
-No livro *Competente o Suficiente*, Fabio Akita conta uma história parecida. Ele queria localizar balões de fala em páginas de mangá e foi empilhando filtros escritos à mão, até ter 551 linhas de código que ainda confundiam balão com rosto. A saída foi trocar tudo por um modelo já treinado com cerca de 11 mil imagens [1].
+No livro *Competente o Suficiente*, Fabio Akita conta como tentou localizar balões de fala em mangás com filtros escritos à mão. Depois de 551 linhas, o código ainda confundia balões com rostos. A saída foi usar um modelo treinado com cerca de 11 mil imagens. Resolvi experimentar a mesma mudança de abordagem com o baralho. [Akita][livro]
 
-O meu problema tem o mesmo formato. Em vez de descrever um naipe, eu podia mostrar centenas de exemplos e deixar o modelo encontrar o padrão.
+1. **Preparei os exemplos.** O dataset do Kaggle tem mais de 7 mil imagens de treino em 53 classes, contando o coringa. Para começar, usei Python para reunir 150 imagens de cada naipe. Depois separei as imagens por valor para testar também essa classificação. [Dataset do Kaggle][dataset]
+2. **Treinei no Teachable Machine.** A ferramenta usa transferência de aprendizado. Ela reaproveita uma rede que já aprendeu a reconhecer formas, bordas e texturas e treina a classificação dos naipes com os meus exemplos. [Teachable Machine][teachable-machine]
+3. **Levei o modelo à webcam.** A página carrega o modelo com TensorFlow.js, suaviza a previsão com a média de até oito quadros e mostra “Não tenho certeza…” abaixo do limite de confiança, que começa em 70%. O reconhecimento roda no navegador.
 
-## De onde vieram as cartas
+## O que a webcam me ensinou
 
-Os exemplos vieram do Kaggle, do conjunto [Cards Image Dataset-Classification](https://www.kaggle.com/datasets/gpiosenka/cards-image-datasetclassification) [2]. São mais de 7 mil imagens de treino, em 53 classes: uma para cada carta e mais o coringa.
+Na primeira vez que mostrei cartas de verdade, o modelo acertou algumas e errou outras. No Kaggle, as cartas aparecem recortadas e ocupam quase toda a imagem. Na minha webcam havia mão, sombra, parede e uma carta que nunca ficava parada. O modelo tinha estudado para uma prova e recebeu outra.
 
-Só que eu não precisava de 53 respostas. Precisava de quatro. Decidi deixar o valor da carta para depois e escrevi um script em Python que reorganiza as imagens por naipe, com 150 em cada: Copas, Espadas, Ouros e Paus.
+- **O verso também ensina.** Com apenas quatro classes, o modelo sempre escolhia um naipe, mesmo diante de uma mesa vazia. Criei a classe `Fundo` para essas cenas e incluí fotos de cartas viradas para baixo. O verso mantém o formato da carta e tira de cena o símbolo que o modelo precisa reconhecer.
+- **O equilíbrio importa.** Quando reforcei Espadas com muitas imagens, aprendi a desconfiar do volume por si só. Uma classe muito maior que as outras pode virar o palpite favorito na dúvida.
+- **O teste começa com cartas novas.** Acertar uma imagem que estava no treino diz pouco sobre o que acontece diante da webcam. Para avaliar o modelo, vale usar cartas que ficaram de fora e variar a luz, o ângulo e o fundo.
 
-Reduzir o escopo foi a decisão que fez o projeto andar.
+Uma previsão de 95% ainda pode estar errada. Em um experimento com modelos de decisão, Akita registrou 71 palpites acima de 90% de confiança, dos quais 48 estavam errados. Na webcam, o percentual me ajuda a ler a saída do modelo. O que me diz se ele aprendeu são os testes com exemplos novos. [Akita][livro]
 
-## Treinando sem escrever uma rede neural
+Treinar o primeiro modelo foi a parte rápida. Aprendi mais quando mostrei uma carta à webcam, vi o modelo errar e precisei descobrir o motivo. Nos meus testes de reconhecimento de valor, o modelo acertou todos os exemplos apenas para **2, 5, 6 e 8**.
 
-Para o treino, usei o [Teachable Machine](https://teachablemachine.withgoogle.com/) [3], do Google. Você cria as classes, envia as imagens e treina no próprio navegador.
+Fiz o projeto para praticar IA aplicada e percorrer o processo inteiro, da preparação dos dados ao teste com a webcam. Decidi encerrar o refinamento quando o progresso que eu esperava de novas rodadas de coleta, treino e teste já não compensava o tempo que eu passaria repetindo essas tarefas.
 
-Por trás dessa simplicidade há uma técnica importante, a transferência de aprendizado. O modelo não começa do zero: ele parte de uma rede que já aprendeu a enxergar formas, bordas e texturas em muitas outras imagens. O meu treino só ensina a última parte, que é separar um naipe do outro.
+## Como testar
 
-Depois montei uma página web simples, que carrega o modelo, liga a webcam e mostra o naipe com o grau de confiança.
+### Prepare o modelo
 
-## Aí eu mostrei cartas de verdade
-
-O modelo acertou algumas e errou outras.
-
-Fazia sentido. No Kaggle, as cartas aparecem recortadas e ocupam quase toda a imagem. Na minha webcam há mão, sombra, parede e uma carta que nunca fica parada. O modelo tinha estudado para uma prova e recebeu outra.
-
-A partir daí, o trabalho deixou de ser sobre código e passou a ser sobre os exemplos:
-
-- **Uma classe para "nenhum naipe".** Com apenas quatro opções, o modelo é obrigado a escolher uma delas, mesmo sem carta nenhuma. Por isso criei a classe Fundo.
-- **O verso da carta também ensina.** Virei uma carta de costas e a coloquei no Fundo. Ela tem formato de carta, mas não mostra o naipe. Assim, o modelo precisa olhar para o símbolo.
-- **Mais fotos nem sempre resolvem.** Reforcei Espadas com muitas imagens e aprendi a desconfiar desse caminho: se uma classe cresce muito mais que as outras, o modelo pode passar a preferi-la na dúvida. Equilíbrio importa tanto quanto quantidade.
-- **Testar com o que ele nunca viu.** Acertar uma carta que estava no treino pode ser só memória. O teste que vale é com cartas que ficaram de fora.
-
-## Confiança não é certeza
-
-A página mostra uma porcentagem ao lado do naipe, e é tentador ler "95%" como "está certo".
-
-Akita traz um exemplo que me fez olhar para esse número com cuidado. Em um dos testes dele, com modelos de decisão, o menor da lista deu 71 palpites com mais de 90% de confiança, e 48 estavam errados [1]. Era outro tipo de modelo, mas o alerta serve para qualquer um: confiança é o que o modelo acha de si mesmo.
-
-Por isso a página toma dois cuidados. Ela usa a média dos últimos oito quadros, para a resposta não ficar piscando, e admite "não tenho certeza" quando a confiança fica abaixo do limite escolhido.
-
-## O que eu levo deste projeto
-
-> "A ideia é só 10% do trabalho. Os outros 90% são engenharia." — Fabio Akita [1]
-
-Treinar o primeiro modelo foi a parte rápida. O aprendizado veio depois, quando ele errou e eu precisei descobrir o motivo.
-
-O sucesso deste projeto, para mim, foi percorrer o caminho inteiro: escolher um problema, preparar os dados, treinar, colocar em uma página que qualquer pessoa consegue abrir, ver errar e saber onde mexer. Os conceitos da pós ganharam forma quando uma carta de baralho não foi reconhecida na minha frente.
-
-O próximo passo já está separado em uma pasta: ensinar o modelo a ler também o **valor** da carta.
-
-Se você está começando em IA, minha sugestão é escolher um problema pequeno o bastante para terminar e real o bastante para dar errado. É no erro que a teoria começa a fazer sentido.
-
----
-
-## Como usar
-
-1. Baixe o conjunto de cartas no Kaggle, extraia em `cards/` e separe as imagens por naipe:
+1. Use as [imagens de `naipe/`](naipe/) que já estão no repositório. Se quiser refazer a amostra, baixe o dataset do Kaggle, extraia em `cards/` e execute o script abaixo na raiz do projeto. [Dataset do Kaggle][dataset]
 
    ```bash
-   python preparar_dataset.py --origem ./cards --modo naipe --por-classe 150
+   python3 preparar_dataset.py --origem ./cards --modo naipe --por-classe 150
    ```
 
-2. No Teachable Machine, crie um projeto de imagem com as classes `Copas`, `Espadas`, `Ouros`, `Paus` e `Fundo`. Envie as imagens de `dataset_tm/naipe/` e complete com fotos da sua webcam.
-3. Treine e exporte em **Export Model > Tensorflow.js**.
-4. Abra o `index.html` no navegador, cole o link do modelo (ou selecione os arquivos baixados) e ligue a webcam.
+   As imagens serão copiadas para `dataset_tm/naipe/`.
 
-O reconhecimento acontece no navegador: as imagens da webcam não são enviadas a nenhum servidor.
+2. No Teachable Machine, crie um projeto de imagem com as classes `Copas`, `Espadas`, `Ouros`, `Paus` e `Fundo`. Envie as amostras dos quatro naipes e acrescente fotos da sua webcam, incluindo cenas sem carta e cartas viradas para baixo na classe `Fundo`. [Teachable Machine][teachable-machine]
+3. Treine e selecione **Export Model → Tensorflow.js**. Copie o link do modelo publicado ou baixe os arquivos `model.json`, `weights.bin` e `metadata.json`.
 
-**Tecnologias:** Python, Teachable Machine, TensorFlow.js, HTML, CSS e JavaScript.
+### Abra a página
 
-## Fontes
+Na raiz do projeto, inicie o servidor local.
 
-1. AKITA, Fabio. *Competente o Suficiente: um ano colocando a inteligência artificial à prova, sem medo e sem propaganda*. 2026. Capítulos 5, 8 e 13. Edição preliminar, gratuita na [página oficial](https://ailair.akitaonrails.com/pt-br/book/).
-2. GPIOSENKA. [*Cards Image Dataset-Classification*](https://www.kaggle.com/datasets/gpiosenka/cards-image-datasetclassification). Kaggle. Publicado sob a licença [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br). Segundo o autor, as imagens foram obtidas em buscas na internet; as ilustrações e marcas que aparecem nelas podem pertencer a terceiros.
-3. GOOGLE. [*Teachable Machine*](https://teachablemachine.withgoogle.com/).
-4. Pós-graduação em Engenharia de IA Aplicada, em andamento.
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Abra `http://127.0.0.1:8000` no navegador. Carregue o link ou os três arquivos do modelo, clique em **Ligar a webcam** e centralize uma carta na guia. As imagens da webcam são processadas no próprio navegador.
+
+| No repositório | Para que serve |
+| --- | --- |
+| [`index.html`](index.html) | Interface de reconhecimento em HTML, CSS e JavaScript |
+| [`preparar_dataset.py`](preparar_dataset.py) | Organiza as imagens por naipe, valor ou carta completa |
+| [`naipe/`](naipe/) | 150 imagens por naipe, prontas para o treino |
+| [`valor/`](valor/) | 100 imagens por valor, separadas para os experimentos de reconhecimento de valor |
+
+## Referências
+
+- **Fabio Akita.** *Competente o Suficiente: um ano colocando a inteligência artificial à prova, sem medo e sem propaganda*. Edição preliminar de 2026, capítulos 5, 8 e 13. [Página oficial][livro]
+- **GPIOSENKA.** *Cards Image Dataset-Classification*. O conjunto foi publicado sob CC0 1.0. Segundo o autor, as imagens vieram de buscas na internet e podem conter ilustrações e marcas de terceiros. [Kaggle][dataset] · [Licença CC0 1.0][cc0]
+- **Google.** Ferramenta usada para treinar e exportar o modelo. [Teachable Machine][teachable-machine]
 
 O assistente de IA Claude ajudou na revisão do código e na redação deste texto.
+
+[livro]: https://ailair.akitaonrails.com/pt-br/book/
+[dataset]: https://www.kaggle.com/datasets/gpiosenka/cards-image-datasetclassification
+[cc0]: https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br
+[teachable-machine]: https://teachablemachine.withgoogle.com/
