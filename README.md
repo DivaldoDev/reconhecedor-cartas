@@ -14,6 +14,8 @@
 
 <p align="center"><em>Quatro amostras das imagens de treino.</em></p>
 
+<p align="center"><a href="https://divaldodev.github.io/reconhecedor-cartas/"><strong>▶ Testar a demo no navegador</strong></a></p>
+
 <p align="center">
   <a href="#como-testar">Como testar</a> &nbsp;·&nbsp;
   <a href="#como-funciona">Como funciona</a> &nbsp;·&nbsp;
@@ -34,7 +36,7 @@ No livro *Competente o Suficiente*, Fabio Akita conta como tentou localizar bal�
 
 1. **Preparei os exemplos.** O dataset do Kaggle tem mais de 7 mil imagens de treino em 53 classes, contando o coringa. Para começar, usei Python para reunir 150 imagens de cada naipe. Depois separei as imagens por valor para testar também essa classificação. [Dataset do Kaggle][dataset]
 2. **Treinei no Teachable Machine.** A ferramenta usa transferência de aprendizado. Ela reaproveita uma rede que já aprendeu a reconhecer formas, bordas e texturas e treina a classificação dos naipes com os meus exemplos. [Teachable Machine][teachable-machine]
-3. **Levei o modelo à webcam.** A página carrega o modelo com TensorFlow.js, suaviza a previsão com a média de até oito quadros e mostra “Não tenho certeza…” abaixo do limite de confiança, que começa em 70%. O reconhecimento roda no navegador.
+3. **Levei o modelo à webcam.** A página carrega o modelo com TensorFlow.js, suaviza a previsão com a média de até oito quadros e mostra “Carta não identificada” abaixo do limite de confiança, que começa em 70%. O reconhecimento roda no navegador.
 
 ## O que a webcam me ensinou
 
@@ -88,8 +90,6 @@ Abra `http://127.0.0.1:8000` no navegador. O modelo da pasta `model/` é carrega
 - **Fabio Akita.** *Competente o Suficiente: um ano colocando a inteligência artificial à prova, sem medo e sem propaganda*. Edição preliminar de 2026, capítulos 5, 8 e 13. [Página oficial][livro]
 - **GPIOSENKA.** *Cards Image Dataset-Classification*. O conjunto foi publicado sob CC0 1.0. Segundo o autor, as imagens vieram de buscas na internet e podem conter ilustrações e marcas de terceiros. [Kaggle][dataset] · [Licença CC0 1.0][cc0]
 - **Google.** Ferramenta usada para treinar e exportar o modelo. [Teachable Machine][teachable-machine]
-
-O assistente de IA Claude ajudou na revisão do código e na redação deste texto.
 
 [livro]: https://ailair.akitaonrails.com/pt-br/book/
 [dataset]: https://www.kaggle.com/datasets/gpiosenka/cards-image-datasetclassification

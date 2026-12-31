@@ -151,7 +151,7 @@ test('inicia a webcam, aplica o limite de confiança e desliga a captura', async
   obter('limite').oninput();
   await quadros.shift()();
   assert.equal(obter('limiteTxt').textContent, '90');
-  assert.match(obter('resultado').textContent, /não tenho certeza/i);
+  assert.match(obter('resultado').textContent, /carta não identificada/i);
 
   await obter('btnCam').onclick();
   assert.equal(webcam().ativa, false);
