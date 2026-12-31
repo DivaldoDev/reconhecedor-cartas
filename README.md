@@ -73,7 +73,7 @@ Na raiz do projeto, inicie o servidor local.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Abra `http://127.0.0.1:8000` no navegador. Carregue o link ou os três arquivos do modelo, clique em **Ligar a webcam** e centralize uma carta na guia. As imagens da webcam são processadas no próprio navegador.
+Abra `http://127.0.0.1:8000` no navegador. O modelo da pasta `model/` é carregado automaticamente. Para testar outro modelo, use o link ou os três arquivos. Clique em **Ligar a webcam** e centralize uma carta na moldura. As imagens da webcam são processadas no próprio navegador.
 
 | No repositório | Para que serve |
 | --- | --- |
@@ -84,6 +84,7 @@ Abra `http://127.0.0.1:8000` no navegador. Carregue o link ou os três arquivos 
 
 ## Referências
 
+- **Divaldo Verçosa.** *Entre copas e ouros: um primeiro passo na aprendizagem em inteligência artificial aplicada*. Artigo sobre este projeto. [Medium](https://medium.com/@vercosaa.divaldo/entre-copas-e-ouros-um-primeiro-passo-na-aprendizagem-em-intelig%C3%AAncia-artificial-aplicada-7da6f03f035f)
 - **Fabio Akita.** *Competente o Suficiente: um ano colocando a inteligência artificial à prova, sem medo e sem propaganda*. Edição preliminar de 2026, capítulos 5, 8 e 13. [Página oficial][livro]
 - **GPIOSENKA.** *Cards Image Dataset-Classification*. O conjunto foi publicado sob CC0 1.0. Segundo o autor, as imagens vieram de buscas na internet e podem conter ilustrações e marcas de terceiros. [Kaggle][dataset] · [Licença CC0 1.0][cc0]
 - **Google.** Ferramenta usada para treinar e exportar o modelo. [Teachable Machine][teachable-machine]
