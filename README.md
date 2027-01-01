@@ -14,6 +14,10 @@
 
 <p align="center"><em>Quatro amostras das imagens de treino.</em></p>
 
+<p align="center">
+  <a href="https://divaldodev.github.io/reconhecedor-cartas/"><img src="docs/video/reconhecedor-cartas.gif" width="360" alt="Demonstração: a página reconhece copas e espadas pela webcam e avisa quando não identifica a carta"></a>
+</p>
+
 <p align="center"><a href="https://divaldodev.github.io/reconhecedor-cartas/"><strong>▶ Testar a demo no navegador</strong></a></p>
 
 <p align="center">
